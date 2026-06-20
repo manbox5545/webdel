@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms & Policies</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-glow-1: #0f172a;
+            --bg-glow-2: #050515;
+            --accent-primary: #38bdf8;
+            --accent-secondary: #818cf8;
+            --accent-pink: #f472b6;
+            --card-bg: rgba(13, 20, 38, 0.45);
+            --card-border: rgba(56, 189, 248, 0.12);
+            --card-hover-border: rgba(129, 140, 248, 0.4);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-glow: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 45%),
+                        radial-gradient(circle at 100% 100%, rgba(168, 85, 247, 0.12), transparent 45%),
+                        var(--bg-glow-2);
+            color: var(--text-main);
+            padding: 40px 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, var(--bg-glow-1), var(--bg-glow-2));
+            z-index: -2;
+        }
+
+        /* Subtle moving background mesh grid effect */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            opacity: 0.8;
+        }
+
+        .backBtn {
+            position: fixed;
+            top: 25px;
+            left: 25px;
+            text-decoration: none;
+            color: var(--text-glow);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 10px 22px;
+            border-radius: 100px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 999;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .backBtn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+            color: white;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            position: relative;
+        }
+
+        .hero {
+            text-align: center;
+            margin-top: 80px;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 70%, var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            font-weight: 400;
+            max-width: 500px;
+            margin: auto;
+            line-height: 1.6;
+        }
+
+        /* Grid container for a structured modern dashboard feel */
+        .policy-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: 0.1s;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Ambient subtle inner glow effect on cards */
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.01);
+            border-color: var(--card-hover-border);
+            background: rgba(17, 27, 54, 0.6);
+            box-shadow: 0 20px 50px -10px rgba(129, 140, 248, 0.15),
+                        0 0 30px -5px rgba(56, 189, 248, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.3px;
+            transition: color 0.3s ease;
+        }
+
+        .card:hover h2 {
+            color: var(--accent-primary);
+        }
+
+        .card p {
+            color: #cbd5e1;
+            line-height: 1.8;
+            font-size: 1rem;
+            font-weight: 300;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding: 40px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation-delay: 0.3s;
+        }
+
+        .footer h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .footer p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive Layout Optimization */
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            .hero {
+                margin-top: 90px;
+                margin-bottom: 35px;
+            }
+            .card {
+                padding: 24px;
+                border-radius: 20px;
+            }
+            .backBtn {
+                top: 16px;
+                left: 16px;
+                padding: 8px 16px;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <a href="javascript:history.back()" class="backBtn">← Back</a>
+
+    <div class="container">
+        <div class="hero">
+            <h1>Terms & Policies</h1>
+            <p>Please review our official guidelines and conditions before finalizing your order.</p>
+        </div>
+
+        <div class="policy-grid">
+            <div class="card">
+                <h2>📍 Accurate Information Required</h2>
+                <p>Customers must provide a valid name, correct address and reachable phone number. Orders containing fake, incomplete or misleading information may be cancelled.</p>
+            </div>
+
+            <div class="card">
+                <h2>🤝 Respectful Conduct</h2>
+                <p>Orders containing abusive language, offensive names, threats, spam content or harassment may be rejected immediately.</p>
+            </div>
+
+            <div class="card">
+                <h2>🚚 Delivery Responsibility</h2>
+                <p>Please ensure someone is available to receive the order and that the delivery address is accurate and easy to locate.</p>
+            </div>
+
+            <div class="card">
+                <h2>🍔 Food Availability</h2>
+                <p>Menu items may occasionally become unavailable. We may offer a replacement item or cancel the affected item if necessary.</p>
+            </div>
+
+            <div class="card">
+                <h2>💰 Pricing & Order Acceptance</h2>
+                <p>We reserve the right to correct pricing mistakes, reject suspicious orders, or cancel orders affected by technical issues.</p>
+            </div>
+
+            <div class="card">
+                <h2>🔒 Fraud Prevention</h2>
+                <p>Repeated fake orders, spam orders, automated abuse, misuse of the platform or fraudulent activity may result in permanent restrictions.</p>
+            </div>
+
+            <div class="card">
+                <h2>↩️ Refund Policy</h2>
+                <p>Refunds may be considered for undelivered orders, incorrect items, or verified restaurant-side issues after review.</p>
+            </div>
+
+<div class="card">
+    <h2>📦 Delivery Area</h2>
+    <p>
+        Orders outside our delivery zone may be automatically cancelled or declined.
+    </p>
+</div>
+
+<div class="card">
+    <h2>⚠️ Fake Orders</h2>
+    <p>
+        Users who repeatedly place fake orders may be blocked from ordering in the future.
+    </p>
+</div>
+
+<div class="card">
+    <h2>📅 Last Updated</h2>
+    <p>
+        These policies were last updated on June 2026 and may change without prior notice.
+    </p>
+</div>
+
+<p class="agreement">
+By placing an order through this website, you agree to all policies and conditions listed below.
+</p>
