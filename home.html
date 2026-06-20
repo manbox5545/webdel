@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home</title>
+
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+let cart =
+JSON.parse(
+localStorage.getItem("cart")
+) || [];
+let menuItems = {};
+
+window.addEventListener("load",()=>{
+
+document.getElementById("cartCount").innerText=
+cart.reduce(
+(sum,item)=>sum+item.qty,
+0
+);
+
+});
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,
+onAuthStateChanged,
+updateProfile,
+signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+getDatabase,
+ref,
+set,
+get,
+push,
+onValue,
+remove
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = {
+apiKey: "AIzaSyBq7UEsIwoudC2g8DRrG7EwqblX9SIDCF8",
+authDomain: "ticktok-7fb30.firebaseapp.com",
+databaseURL: "https://ticktok-7fb30-default-rtdb.firebaseio.com",
+projectId: "ticktok-7fb30",
+storageBucket: "ticktok-7fb30.firebasestorage.app",
+messagingSenderId: "493782050714",
+appId: "1:493782050714:web:5f6bd9eae6af68b250fc23",
+measurementId: "G-3KH8Y1SVDG"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+window.saveName = async()=>{
+
+const user = auth.currentUser;
+
+if(!user) return;
+
+const name =
+document.getElementById("nameInput").value.trim();
+
+if(name===""){
+alert("Enter name");
+return;
+}
+
+try{
+
+await updateProfile(user,{
+displayName:name
+});
+
+await set(
+ref(db,"users/"+user.uid),
+{
+uid:user.uid,
+name:name,
+email:user.email,
+joined:new Date().toLocaleString()
+}
+);
+document.getElementById("currentName").innerText=name;
+
+document.getElementById("avatar").innerText =
+name.charAt(0).toUpperCase();
+
+closeMenu();
+
+alert("Name Saved");
+
+}catch(err){
+
+alert(err.message);
+
+}
+
+}
+
+window.logout = async()=>{
+
+await signOut(auth);
+
+window.location="index.html";
+
+}
+
+onAuthStateChanged(auth,async(user)=>{
+
+watchOrderTracking();
+
+if(!user){
+
+window.location="index.html";
+return;
+
+}
+
+const snap = await get(
+ref(db,"users/"+user.uid)
+);
+
+if(snap.exists()){
+
+const data=snap.val();
+
+document.getElementById("currentName").innerText =
+data.name;
+
+document.getElementById("avatar").innerText =
+data.name.charAt(0).toUpperCase();
+
+document.getElementById("nameInput").value=
+data.name;
+
+if(data.address){
+document.getElementById("address").value =
+data.address;
+}
+
+if(data.phone){
+document.getElementById("phone").value =
+data.phone;
+}
+
+}else{
+
+document.getElementById("currentName").innerText=
+"Set Your Name";
+
+}
+
+watchApprovedOrders();
+
+loadOrderHistory();
+
+});
+
+window.openMenu=()=>{
+
+document.getElementById("mainPage").style.display="none";
+
+document.getElementById("profileMenu").style.display="block";
+
+}
+
+window.closeMenu=()=>{
+
+document.getElementById("profileMenu").style.display="none";
+
+document.getElementById("mainPage").style.display="block";
+
+}
+
+window.closeCart=()=>{
+
+document.getElementById("cartMenu").style.display=
+"none";
+
+};
+
+function loadMenuCards(){
+
+onValue(ref(db,"menu"),snapshot=>{
+
+let html="";
+
+const now=Date.now();
+
+menuItems = {};
+
+snapshot.forEach(child=>{
+
+const item=child.val();
+const id=child.key;
+
+menuItems[id]=item;
+
+if(item.expireAt < now){
+
+remove(ref(db,"menu/"+id));
+return;
+
+}
+
+html += `
+
+<div class="foodCard">
+
+<img src="${item.image}">
+
+<h3>${item.foodName}</h3>
+
+<p>
+<s>₹${item.oldPrice}</s>
+&nbsp;
+<b>₹${item.newPrice}</b>
+</p>
+
+<p>
+⏱ ${item.makingTime}
+</p>
+
+<button onclick="addToCart('${id}')">
+Add To Cart
+</button>
+
+</div>
+
+`;
+
+});
+
+document.getElementById("menuCards").innerHTML=html;
+
+});
+
+}
+loadMenuCards();
+
+window.addToCart=(id)=>{
+
+const item = menuItems[id];
+
+const existing = cart.find(
+x=>x.id===id
+);
+
+if(existing){
+
+existing.qty++;
+
+}else{
+
+cart.push({
+id:id,
+foodName:item.foodName,
+image:item.image,
+newPrice:Number(item.newPrice),
+qty:1
+});
+
+}
+
+localStorage.setItem(
+"cart",
+JSON.stringify(cart)
+);
+
+document.getElementById("cartCount").innerText=
+cart.reduce(
+(sum,item)=>sum+item.qty,
+0
+);
+
+const icon=
+document.getElementById("cartIcon");
+
+icon.classList.add("shake");
+
+setTimeout(()=>{
+icon.classList.remove("shake");
+},400);
+
+};
+window.openCart=()=>{
+
+let html="";
+let total=0;
+
+if(cart.length===0){
+
+html="<h3>Cart Empty</h3>";
+
+}else{
+
+cart.forEach((item,index)=>{
+
+const itemTotal=
+item.newPrice*item.qty;
+
+total+=itemTotal;
+
+html+=`
+
+<div class="foodCard">
+
+<img src="${item.image}">
+
+<h3>${item.foodName}</h3>
+
+<p>₹${item.newPrice}</p>
+
+<div>
+
+<button onclick="decreaseQty(${index})">
+-
+</button>
+
+<span style="margin:0 10px;">
+${item.qty}
+</span>
+
+<button onclick="increaseQty(${index})">
++
+</button>
+
+</div>
+
+<p>
+Subtotal: ₹${itemTotal}
+</p>
+
+</div>
+
+`;
+
+});
+
+html+=`
+
+<hr>
+
+<h3 id="cartOrderStatus">
+Order Status:
+${document.getElementById("trackingStatus")?.innerText || "No Active Order"}
+</h3>
+
+<h2>
+Total: ₹${total}
+</h2>
+<button
+id="buyBtn"
+onclick="buyNow()">
+Buy Now
+</button>
+
+`;
+
+window.cartTotal = total;
+
+}
+
+document.getElementById("cartItems").innerHTML=
+html;
+
+document.getElementById("cartMenu").style.display=
+"block";
+
+};
+
+window.removeCartItem=(index)=>{
+
+cart.splice(index,1);
+
+localStorage.setItem(
+"cart",
+JSON.stringify(cart)
+);
+
+document.getElementById("cartCount").innerText=
+cart.reduce(
+(sum,item)=>sum+item.qty,
+0
+);
+
+openCart();
+
+};
+
+window.increaseQty=(index)=>{
+
+cart[index].qty++;
+
+localStorage.setItem(
+"cart",
+JSON.stringify(cart)
+);
+
+openCart();
+
+};
+
+window.decreaseQty=(index)=>{
+
+cart[index].qty--;
+
+if(cart[index].qty<=0){
+
+cart.splice(index,1);
+
+}
+
+localStorage.setItem(
+"cart",
+JSON.stringify(cart)
+);
+
+openCart();
+
+};
+
+window.buyNow=()=>{
+
+document.getElementById("checkoutPopup").style.display=
+"flex";
+
+};
+window.placeOrder = async()=>{
+
+const address =
+document.getElementById("address").value.trim();
+
+const phone =
+document.getElementById("phone").value.trim();
+
+const terms =
+document.getElementById("terms").checked;
+
+if(!address){
+alert("Address Required");
+return;
+}
+
+if(!phone){
+alert("Phone Required");
+return;
+}
+
+if(!terms){
+alert("Accept Terms");
+return;
+}
+
+const user = auth.currentUser;
+
+await set(
+ref(db,"users/"+user.uid),
+{
+uid:user.uid,
+name:user.displayName || "",
+email:user.email,
+address:address,
+phone:phone,
+joined:new Date().toLocaleString()
+}
+);
+
+const orderRef =
+push(ref(db,"orders"));
+
+await set(orderRef,{
+
+orderId: orderRef.key,
+uid:user.uid,
+name:user.displayName || "",
+email:user.email || "",
+address:address,
+phone:phone,
+items:cart,
+total:window.cartTotal || 0,
+status:"pending",
+createdAt:Date.now()
+});
+
+alert("ORDER PLACED ✅");
+cart = [];
+
+localStorage.removeItem("cart");
+
+document.getElementById("cartCount").innerText = 0;
+
+document.getElementById("checkoutPopup").style.display =
+"none";
+
+document.getElementById("cartMenu").style.display =
+"none";
+
+};
+
+function loadOrderHistory(){
+
+const user =
+auth.currentUser;
+
+if(!user) return;
+
+onValue(ref(db,"orders"),snapshot=>{
+
+let html="";
+
+snapshot.forEach(child=>{
+
+const order=child.val();
+
+if(order.uid!==user.uid)
+return;
+
+html+=`
+
+<div class="foodCard">
+
+<h3>
+Order #${order.orderId?.slice(0,6)}
+</h3>
+
+<p>
+Total: ₹${order.total}
+</p>
+
+<p>
+Status:
+${order.status}
+</p>
+
+</div>
+
+`;
+
+});
+
+document.getElementById(
+"orderHistory"
+).innerHTML=html;
+
+});
+
+}
+
+
+function watchApprovedOrders(){
+
+const user = auth.currentUser;
+
+if(!user) return;
+
+onValue(ref(db,"orders"),snapshot=>{
+
+snapshot.forEach(child=>{
+
+const order = child.val();
+
+if(
+order.uid === user.uid &&
+order.status === "approved"
+){
+
+document.getElementById("billPopup").style.display =
+"flex";
+
+window.approvedOrder = order;
+
+}
+
+});
+
+});
+
+}
+
+window.closeBillPopup=()=>{
+
+document.getElementById(
+"billPopup"
+).style.display="none";
+
+};
+
+
+window.downloadBill=()=>{
+
+const { jsPDF } = window.jspdf;
+
+const doc = new jsPDF();
+
+const order = window.approvedOrder;
+
+let y = 20;
+
+doc.setFontSize(22);
+doc.text("MANBOX FOOD",20,y);
+
+y+=12;
+
+doc.setFontSize(11);
+
+doc.text(
+"Order ID: " +
+(order.orderId || "N/A"),
+20,
+y
+);
+
+y+=8;
+
+doc.text(
+"Customer: " +
+(order.name || ""),
+20,
+y
+);
+
+y+=8;
+
+doc.text(
+"Phone: " +
+(order.phone || ""),
+20,
+y
+);
+
+y+=8;
+
+doc.text(
+"Address: " +
+(order.address || ""),
+20,
+y
+);
+
+y+=12;
+
+doc.line(20,y,190,y);
+
+y+=10;
+
+doc.text("Items",20,y);
+doc.text("Qty",120,y);
+doc.text("Price",160,y);
+
+y+=5;
+
+doc.line(20,y,190,y);
+
+y+=10;
+
+let grandTotal = 0;
+
+(order.items || []).forEach(item=>{
+
+const qty = item.qty || 1;
+
+const price =
+Number(item.newPrice) || 0;
+
+const subtotal =
+qty * price;
+
+grandTotal += subtotal;
+
+doc.text(
+item.foodName,
+20,
+y
+);
+
+doc.text(
+String(qty),
+120,
+y
+);
+
+doc.text(
+"Rs " + subtotal,
+160,
+y
+);
+
+y += 10;
+
+});
+
+doc.line(20,y,190,y);
+
+y+=15;
+
+doc.setFontSize(14);
+
+doc.text(
+"TOTAL: Rs " + grandTotal,
+20,
+y
+);
+
+y+=15;
+
+doc.setFontSize(10);
+
+doc.text(
+"Thank you for ordering!",
+20,
+y
+);
+
+doc.save(
+"Order-"+Date.now()+".pdf"
+);
+
+};
+
+function watchOrderTracking(){
+
+const user = auth.currentUser;
+
+if(!user) return;
+
+onValue(ref(db,"orders"),snapshot=>{
+
+snapshot.forEach(child=>{
+
+const order = child.val();
+
+if(order.uid !== user.uid)
+return;
+
+document.getElementById(
+"trackingPopup"
+).style.display="block";
+
+let text="";
+
+switch(order.status){
+
+case "pending":
+text="🟡 Pending";
+break;
+
+case "approved":
+text="🟢 Approved";
+break;
+
+case "preparing":
+text="👨‍🍳 Preparing";
+break;
+
+case "out_for_delivery":
+text="🛵 Out For Delivery";
+break;
+
+case "delivered":
+text="✅ Delivered";
+break;
+
+}
+
+document.getElementById(
+"trackingStatus"
+).innerText=text;
+
+});
+
+});
+
+}
+
+</script>
+
+</head>
+<body>
+
+<div id="cartIcon" onclick="openCart()">
+🛒
+<span id="cartCount">0</span>
+</div>
+
+
+<div id="avatar" onclick="openMenu()">
+A
+</div>
+
+<div id="profileMenu" class="card">
+
+<button class="backBtn" onclick="closeMenu()">
+← Back
+</button>
+
+<input
+id="nameInput"
+placeholder="Enter your name">
+
+<button onclick="saveName()">
+Save Name
+</button>
+
+<button onclick="logout()">
+Logout
+</button>
+
+</div>
+
+<div id="mainPage">
+
+<div class="card">
+
+<h2>Welcome</h2>
+
+<h3 id="currentName">
+Loading...
+</h3>
+
+</div>
+
+<div class="menuSection">
+
+<h2>Today's Menu</h2>
+
+<div id="menuCards"></div>
+
+</div>
+
+</div>
+
+<div id="cartMenu">
+
+<h2>Your Cart</h2>
+
+<div id="cartItems"></div>
+
+<hr>
+
+<h2>HISTORY</h2>
+
+<div id="orderHistory">
+Loading...
+</div>
+
+<button class="cartBtn" onclick="closeCart()">
+← Back
+</button>
+
+</div>
+
+<div id="checkoutPopup" style="
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.8);
+justify-content:center;
+align-items:center;
+z-index:5000;
+">
+
+<div class="card">
+
+<h2>Checkout</h2>
+
+<input
+id="address"
+placeholder="Address">
+
+<input
+id="phone"
+placeholder="Phone Number">
+
+<label>
+
+<input
+type="checkbox"
+id="terms">
+
+I Agree
+
+<a href="policy.html">
+Terms & Conditions
+</a>
+
+</label>
+
+<br><br>
+
+<button
+onclick="placeOrder()">
+ORDER NOW
+</button>
+
+<button
+onclick="
+document.getElementById('checkoutPopup').style.display='none'
+">
+Cancel
+</button>
+
+</div>
+
+</div>
+<div
+id="billPopup"
+onclick="closeBillPopup()"
+style="
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.8);
+justify-content:center;
+align-items:center;
+z-index:9999;
+">
+
+<div
+class="card"
+onclick="event.stopPropagation()">
+
+<h2>Order Approved ✅</h2>
+
+<button onclick="downloadBill()">
+Download PDF
+</button>
+
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+
+<link rel="stylesheet" href="style.css">
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,
+createUserWithEmailAndPassword,
+signInWithEmailAndPassword,
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyBq7UEsIwoudC2g8DRrG7EwqblX9SIDCF8",
+authDomain: "ticktok-7fb30.firebaseapp.com",
+databaseURL: "https://ticktok-7fb30-default-rtdb.firebaseio.com",
+projectId: "ticktok-7fb30",
+storageBucket: "ticktok-7fb30.firebasestorage.app",
+messagingSenderId: "493782050714",
+appId: "1:493782050714:web:5f6bd9eae6af68b250fc23",
+measurementId: "G-3KH8Y1SVDG"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+onAuthStateChanged(auth,user=>{
+if(user){
+
+if(user.email === "manbox@manbox.com"){
+window.location="admin.html";
+}else{
+window.location="home.html";
+}
+
+}
+});
+
+let signup=false;
+
+window.toggleMode=()=>{
+signup=!signup;
+
+document.getElementById("title").innerText=
+signup?"Sign Up":"Login";
+
+document.getElementById("btn").innerText=
+signup?"Create Account":"Login";
+
+document.getElementById("toggle").innerHTML=
+signup?
+'Already have account? <span onclick="toggleMode()">Login</span>'
+:
+'No account? <span onclick="toggleMode()">Sign Up</span>';
+}
+
+window.submitForm=async()=>{
+
+const email=document.getElementById("email").value;
+const password=document.getElementById("password").value;
+
+try{
+
+if(signup){
+
+await createUserWithEmailAndPassword(
+auth,
+email,
+password
+);
+
+}else{
+
+await signInWithEmailAndPassword(
+auth,
+email,
+password
+);
+
+}
+
+if(credential.user.email === "manbox@manbox.com"){
+    window.location = "admin.html";
+}else{
+    window.location = "home.html";
+}
+
+}catch(err){
+
+alert(err.message);
+
+}
+
+}
+
+</script>
+
+</head>
+<body>
+
+<div class="card">
+
+<h2 id="title">Login</h2>
+
+<input
+id="email"
+type="email"
+placeholder="Email">
+
+<input
+id="password"
+type="password"
+placeholder="Password">
+
+<button id="btn" onclick="submitForm()">
+Login
+</button>
+
+<p id="toggle">
+No account?
+<span onclick="toggleMode()">Sign Up</span>
+</p>
+
+</div>
+
+</body>
+</html>

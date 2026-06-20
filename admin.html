@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Panel</title>
+
+<style>
+body{
+margin:0;
+padding:30px;
+font-family:Arial,sans-serif;
+
+background:url("BG.png") center center/cover no-repeat;
+min-height:100vh;
+color:white;
+}
+
+.adminHeader{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:30px;
+}
+
+.adminHeader h1{
+margin:0;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:12px;
+cursor:pointer;
+font-weight:bold;
+}
+
+input{
+width:100%;
+padding:14px;
+margin:8px 0;
+
+border:none;
+outline:none;
+
+border-radius:12px;
+box-sizing:border-box;
+}
+
+.glass{
+background:rgba(255,255,255,.12);
+
+backdrop-filter:blur(15px);
+-webkit-backdrop-filter:blur(15px);
+
+border:1px solid rgba(255,255,255,.2);
+
+border-radius:20px;
+
+padding:25px;
+
+margin-bottom:30px;
+}
+
+.user{
+background:rgba(255,255,255,.12);
+
+backdrop-filter:blur(15px);
+
+padding:15px;
+
+margin-bottom:10px;
+
+border-radius:15px;
+
+border:1px solid rgba(255,255,255,.15);
+}
+
+#usersList{
+margin-bottom:30px;
+}
+
+#menuCards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+gap:20px;
+margin-top:20px;
+}
+
+.foodCard{
+background:white;
+color:black;
+
+border-radius:20px;
+
+overflow:hidden;
+
+box-shadow:0 10px 25px rgba(0,0,0,.25);
+}
+
+.foodCard img{
+width:100%;
+height:220px;
+object-fit:cover;
+}
+
+.foodCard h3{
+padding:15px 15px 5px;
+margin:0;
+}
+
+.foodCard p{
+padding:0 15px 10px;
+margin:0;
+}
+
+.foodCard s{
+color:red;
+}
+
+.foodCard b{
+color:green;
+font-size:22px;
+}
+
+.foodCard button{
+width:calc(100% - 30px);
+margin:15px;
+background:#ff3b30;
+color:white;
+}
+
+.addBtn{
+width:100%;
+background:#00c853;
+color:white;
+font-size:16px;
+}
+</style>
+</head>
+<body>
+
+<div class="adminHeader">
+
+<h1>Admin Panel</h1>
+
+<button onclick="logout()">
+Logout
+</button>
+
+</div>
+<br><br>
+
+<div id="usersList">
+Loading users...
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,
+signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+getDatabase,
+ref,
+get,
+set,
+push,
+remove,
+onValue
+}from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyBq7UEsIwoudC2g8DRrG7EwqblX9SIDCF8",
+authDomain: "ticktok-7fb30.firebaseapp.com",
+databaseURL: "https://ticktok-7fb30-default-rtdb.firebaseio.com",
+projectId: "ticktok-7fb30",
+storageBucket: "ticktok-7fb30.firebasestorage.app",
+messagingSenderId: "493782050714",
+appId: "1:493782050714:web:5f6bd9eae6af68b250fc23",
+measurementId: "G-3KH8Y1SVDG"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+window.logout = async()=>{
+
+await signOut(auth);
+
+window.location="index.html";
+
+};
+
+const snapshot = await get(ref(db,"users"));
+
+let html="";
+
+if(snapshot.exists()){
+
+const users = snapshot.val();
+
+for(const uid in users){
+
+const user = users[uid];
+
+html += `
+<div class="user">
+<b>Name:</b> ${user.name || "Unknown"}<br>
+<b>Email:</b> ${user.email || "Unknown"}<br>
+<b>UID:</b> ${uid}<br>
+<b>Joined:</b> ${user.joined || "Unknown"}
+</div>
+`;
+
+}
+
+}else{
+
+html = "No users found.";
+
+}
+
+document.getElementById("usersList").innerHTML = html;
+
+window.addMenuCard = async()=>{
+
+const foodName =
+document.getElementById("foodName").value;
+
+const imageFile =
+document.getElementById("foodImage").files[0];
+
+if(!imageFile){
+alert("Select an image");
+return;
+}
+
+const oldPrice =
+document.getElementById("oldPrice").value;
+
+const newPrice =
+document.getElementById("newPrice").value;
+
+const makingTime =
+document.getElementById("makingTime").value;
+
+const tomorrowMidnight = new Date();
+
+tomorrowMidnight.setHours(24,0,0,0);
+
+const expireAt =
+tomorrowMidnight.getTime();
+
+const formData = new FormData();
+
+formData.append("file", imageFile);
+
+formData.append(
+"upload_preset",
+"tiktok_upload"
+);
+
+const uploadResponse = await fetch(
+`https://api.cloudinary.com/v1_1/ddcmbjnzh/image/upload`,
+{
+method:"POST",
+body:formData
+}
+);
+
+const uploadData =
+await uploadResponse.json();
+
+const image =
+uploadData.secure_url;
+
+const cardRef =
+push(ref(db,"menu"));
+
+await set(cardRef,{
+foodName,
+image,
+oldPrice,
+newPrice,
+makingTime,
+expireAt
+});
+
+alert("Card Added");
+
+};
+
+function loadMenuCards(){
+
+onValue(ref(db,"menu"),snapshot=>{
+
+let html="";
+
+const now = Date.now();
+
+snapshot.forEach(child=>{
+
+const item = child.val();
+
+const id = child.key;
+
+if(item.expireAt < now){
+
+remove(ref(db,"menu/"+id));
+return;
+
+}
+
+html += `
+<div class="foodCard">
+
+<img src="${item.image}">
+
+<h3>${item.foodName}</h3>
+
+<p>
+<s>₹${item.oldPrice}</s>
+&nbsp;
+<b>₹${item.newPrice}</b>
+</p>
+
+<p>
+⏱ Ready In: ${item.makingTime}
+</p>
+
+<button onclick="deleteCard('${id}')">
+Delete Item
+</button>
+
+</div>
+`;
+
+});
+
+document.getElementById("menuCards").innerHTML=html;
+
+});
+
+}
+
+window.deleteCard = async(id)=>{
+
+await remove(
+ref(db,"menu/"+id)
+);
+
+};
+
+loadMenuCards();
+
+function loadOrders(){
+
+onValue(ref(db,"orders"),snapshot=>{
+
+let html="";
+
+snapshot.forEach(child=>{
+
+const order = child.val();
+const id = child.key;
+
+html += `
+
+<div class="user">
+
+<h3>Order #${id.substring(0,6)}</h3>
+
+<b>Name:</b> ${order.name}<br>
+<b>Phone:</b> ${order.phone}<br>
+<b>Address:</b> ${order.address}<br>
+<b>Total:</b> ₹${order.total}<br>
+<b>Status:</b> ${order.status}<br><br>
+
+<button onclick="updateOrderStatus('${id}','approved')">
+Approve
+</button>
+
+<button onclick="updateOrderStatus('${id}','preparing')">
+Preparing
+</button>
+
+<button onclick="updateOrderStatus('${id}','out_for_delivery')">
+Out For Delivery
+</button>
+
+<button onclick="updateOrderStatus('${id}','delivered')">
+Delivered
+</button>
+</div>
+
+`;
+
+});
+
+document.getElementById("ordersList").innerHTML =
+html;
+
+});
+
+}
+
+window.updateOrderStatus =
+async(id,status)=>{
+
+const snap=
+await get(
+ref(db,"orders/"+id)
+);
+
+if(!snap.exists()) return;
+
+const order=snap.val();
+
+if(status==="delivered"){
+
+const { jsPDF } = window.jspdf;
+
+const doc = new jsPDF();
+
+doc.text(
+"ORDER DELIVERED",
+20,
+20
+);
+
+doc.text(
+"Customer: " +
+order.name,
+20,
+40
+);
+
+doc.text(
+"Total: ₹" +
+order.total,
+20,
+50
+);
+
+doc.save(
+"Order-"+id+".pdf"
+);
+
+await remove(
+ref(db,"orders/"+id)
+);
+
+return;
+
+}
+
+await set(
+ref(db,"orders/"+id),
+{
+...order,
+status:status,
+updatedAt:Date.now()
+}
+);
+
+};
+
+let lastOrderCount = 0;
+
+onValue(ref(db,"orders"),snapshot=>{
+
+const count = snapshot.numChildren();
+
+if(lastOrderCount !== 0 && count > lastOrderCount){
+
+document.getElementById("ringtone").play();
+
+alert("🔔 New Order Received");
+
+}
+
+lastOrderCount = count;
+
+});
+
+loadOrders();
+
+</script>
+
+<div class="glass">
+
+<h2>Add Today's Menu Item</h2>
+
+<input id="foodName" placeholder="Food Name">
+
+<input type="file" id="foodImage" accept="image/*">
+
+<input id="oldPrice" placeholder="Original Price">
+
+<input id="newPrice" placeholder="Discount Price">
+
+<input id="makingTime" placeholder="Making Time">
+
+<button class="addBtn" onclick="addMenuCard()">
+Add Menu Item
+</button>
+
+</div>
+
+<div id="menuCards"></div>
+
+<h2>Orders</h2>
+
+<div id="ordersList">
+No Orders
+</div>
+
+<audio id="ringtone" src="RING.mp3"></audio>
+
+</body>
+</html>
